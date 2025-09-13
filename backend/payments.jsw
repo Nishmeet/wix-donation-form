@@ -1,0 +1,206 @@
+/**
+ * WIX VELO - BACKEND PAYMENT PROCESSING
+ * 
+ * INSTRUCTIONS:
+ * 1. In Wix Editor -> Velo sidebar -> Backend
+ * 2. Click "Add a new web module"
+ * 3. Name it exactly: "payments.jsw"
+ * 4. Delete everything in the file
+ * 5. Copy and paste this ENTIRE code
+ * 6. Save (Ctrl+S)
+ */
+
+// Import Wix Pay backend API
+import wixPay from 'wix-pay-backend';
+
+/**
+ * Create a payment for the donation
+ * This function is called from the frontend
+ */
+export function createPayment(amount) {
+    console.log("Backend: Creating payment for amount:", amount);
+    
+    // Validate the donation amount
+    if (!amount || amount <= 0) {
+        throw new Error("Invalid donation amount: " + amount);
+    }
+    
+    // Convert to number and validate
+    const donationAmount = parseFloat(amount);
+    if (isNaN(donationAmount) || donationAmount <= 0) {
+        throw new Error("Invalid donation amount format");
+    }
+    
+    // Optional: Set limits
+    if (donationAmount < 1) {
+        throw new Error("Minimum donation amount is $1");
+    }
+    
+    if (donationAmount > 10000) {
+        throw new Error("Maximum donation amount is $10,000");
+    }
+    
+    try {
+        // Create the payment object
+        const payment = wixPay.createPayment({
+            // Payment items
+            items: [{
+                name: `Donation`, // Simple name
+                price: donationAmount,
+                quantity: 1
+            }],
+            
+            // Total amount
+            amount: donationAmount,
+            
+            // Currency (change as needed)
+            currency: "USD",
+            
+            // Payment description
+            description: `Donation of $${donationAmount}`,
+            
+            // Collect buyer information
+            collectBuyerInfo: {
+                email: true,    // Collect email for receipt
+                name: true,     // Collect name for receipt
+                phone: false,   // Don't collect phone
+                address: false  // Don't collect address
+            }
+        });
+        
+        console.log("Backend: Payment created successfully");
+        return payment;
+        
+    } catch (error) {
+        console.error("Backend: Error creating payment:", error);
+        throw new Error("Failed to create payment: " + error.message);
+    }
+}
+
+/**
+ * Optional: Create recurring payment (monthly donations)
+ * Uncomment and use this if you want monthly recurring donations
+ */
+/*
+export function createRecurringPayment(amount, planId = "monthly-donation") {
+    console.log("Backend: Creating recurring payment for amount:", amount);
+    
+    // Validate amount
+    if (!amount || amount <= 0) {
+        throw new Error("Invalid donation amount");
+    }
+    
+    const donationAmount = parseFloat(amount);
+    
+    try {
+        const payment = wixPay.createPayment({
+            items: [{
+                name: `Monthly Donation`,
+                price: donationAmount,
+                quantity: 1
+            }],
+            amount: donationAmount,
+            currency: "USD",
+            description: `Monthly recurring donation of $${donationAmount}`,
+            
+            // Recurring payment configuration
+            subscription: {
+                planId: planId,  // You need to create this plan in Wix
+                cycles: 0        // 0 = infinite recurring payments
+            },
+            
+            collectBuyerInfo: {
+                email: true,
+                name: true,
+                phone: false,
+                address: false
+            }
+        });
+        
+        console.log("Backend: Recurring payment created successfully");
+        return payment;
+        
+    } catch (error) {
+        console.error("Backend: Error creating recurring payment:", error);
+        throw new Error("Failed to create recurring payment: " + error.message);
+    }
+}
+*/
+
+/**
+ * Optional: Save donation information to database
+ * Uncomment this if you want to track donations in a Wix database
+ */
+/*
+import wixData from 'wix-data';
+
+export async function saveDonationRecord(donationData) {
+    console.log("Backend: Saving donation record:", donationData);
+    
+    try {
+        // Example donation data structure:
+        const donationRecord = {
+            amount: donationData.amount,
+            donorEmail: donationData.email,
+            donorName: donationData.name,
+            paymentId: donationData.paymentId,
+            status: donationData.status,
+            donationDate: new Date(),
+            currency: "USD"
+        };
+        
+        // Save to a collection called "Donations"
+        // You need to create this collection in your Wix database first
+        const result = await wixData.save("Donations", donationRecord);
+        
+        console.log("Backend: Donation record saved:", result);
+        return result;
+        
+    } catch (error) {
+        console.error("Backend: Error saving donation record:", error);
+        throw new Error("Failed to save donation record: " + error.message);
+    }
+}
+*/
+
+/**
+ * Optional: Send thank you email
+ * Uncomment this if you want to send custom thank you emails
+ */
+/*
+import { triggered } from 'wix-crm-backend';
+
+export async function sendThankYouEmail(donorEmail, donorName, amount) {
+    console.log("Backend: Sending thank you email to:", donorEmail);
+    
+    try {
+        // Use Wix's triggered email system
+        await triggered.emailContact('thank-you-donation', donorEmail, {
+            variables: {
+                donorName: donorName,
+                donationAmount: amount,
+                donationDate: new Date().toLocaleDateString()
+            }
+        });
+        
+        console.log("Backend: Thank you email sent successfully");
+        
+    } catch (error) {
+        console.error("Backend: Error sending thank you email:", error);
+        // Don't throw error here - email failure shouldn't break donation
+    }
+}
+*/
+
+/**
+ * Test function to verify backend is working
+ * You can call this from frontend to test connection
+ */
+export function testBackend() {
+    console.log("Backend: Test function called - backend is working!");
+    return {
+        status: "success",
+        message: "Backend connection is working",
+        timestamp: new Date().toISOString()
+    };
+}
